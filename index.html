@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f5f3ef,#111214);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#1a1b1d,#f1f1ee);--mute:light-dark(#66686c,#a2a5a9);--line:light-dark(#e7e3db,#2c2f33);--soft:light-dark(#f1eee8,#25282c);--per:#ff6b57;--work:#16a34a;--sub:#2f6bff;--sun:light-dark(#d92f2f,#ff7b7b);--sat:light-dark(#2f6bff,#7ba2ff);--carry:light-dark(#c8402d,#ff8a7a)}
+:root{color-scheme:light dark;--bg:light-dark(#f5f3ef,#111214);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#1a1b1d,#f1f1ee);--mute:light-dark(#66686c,#a2a5a9);--line:light-dark(#e7e3db,#2c2f33);--soft:light-dark(#f1eee8,#25282c);--per:#ff6b57;--work:#16a34a;--mom:#9333ea;--home:#2f6bff;--sub:#2f6bff;--sun:light-dark(#d92f2f,#ff7b7b);--sat:light-dark(#2f6bff,#7ba2ff);--carry:light-dark(#c8402d,#ff8a7a)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font-family:inherit;color:inherit}
@@ -35,17 +35,18 @@ h2{font-size:18px;margin:0 0 12px;font-weight:800}
 .nav{display:flex;gap:6px}
 .btn{min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:16px;font-weight:600;cursor:pointer}
 .btn.main{background:var(--ink);color:var(--card);border-color:var(--ink)}
-.legend{display:flex;gap:16px;color:var(--mute);font-size:14px;margin-bottom:10px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mute);font-size:14px;margin-bottom:10px}
 .legend span{display:flex;align-items:center;gap:6px}
 .dot{width:10px;height:10px;border-radius:5px;flex:none;display:inline-block}
-.p{background:var(--per)}.w{background:var(--work)}
+.p{background:var(--per)}.m{background:var(--mom)}.h{background:var(--home)}.x{background:var(--sun)}.w{background:var(--work)}
 .wk,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .wk div{text-align:center;font-size:13px;color:var(--mute);padding:4px 0;font-weight:700}
 .wk div:first-child{color:var(--sun)}.wk div:last-child{color:var(--sat)}
 .d{min-height:52px;border:0;border-radius:12px;background:var(--soft);text-align:start;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:3px;overflow:hidden}
 .d.out{background:transparent;cursor:default}
 .d .num{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
-.d.sun .num{color:var(--sun)}.d.sat .num{color:var(--sat)}
+.d.sun .num{color:var(--sun)}.d.sat .num{color:var(--sat)}.d.hol .num{color:var(--sun)}
+.hname{display:none;color:var(--sun);font-size:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
 .d.now .num{background:var(--ink);color:var(--card);border-radius:10px;padding:0 7px;align-self:flex-start}
 .d[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
 .pill{display:none;font-size:12px;font-weight:600;line-height:1.35;color:#fff;border-radius:6px;padding:2px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -102,7 +103,7 @@ dialog p{color:var(--mute);font-size:14px;margin:0}
  .grid{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);grid-template-areas:"cal side";align-items:start}
  .side{grid-area:side;display:grid;gap:16px;grid-template-areas:"st" "wx" "todo";grid-template-columns:minmax(0,1fr)}
  .d{min-height:clamp(84px,9vw,118px)}
- .pill{display:block;flex:none}
+ .pill,.hname{display:block;flex:none}
  .dots{display:none}
 }
 </style>
@@ -124,7 +125,7 @@ dialog p{color:var(--mute);font-size:14px;margin:0}
           <button class="btn" id="next" type="button" aria-label="다음 달">›</button>
         </div>
       </div>
-      <div class="legend"><span><i class="dot p"></i>개인 일정</span><span><i class="dot w"></i>회사 일정</span></div>
+      <div class="legend"><span><i class="dot p"></i>아빠</span><span><i class="dot m"></i>엄마</span><span><i class="dot h"></i>우리집</span><span><i class="dot w"></i>회사</span></div>
       <div class="wk"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
       <div class="days" id="days"></div>
       <div id="sel"></div>
@@ -251,6 +252,8 @@ async function send(body) {
 }
 
 // ---------- 달력 ----------
+// 공휴일은 빨강, 회사 일정은 초록, 개인 일정은 누구 것인지에 따라 색을 나눈다.
+const tone = e => e.kind === 'holiday' ? 'x' : e.kind === 'w' ? 'w' : ({ '엄마': 'm', '우리집': 'h' }[e.who] || 'p');
 const on = day => (months[month] || []).filter(e => e.start <= day && day <= e.end);
 function calendar() {
   const [y, m] = month.split('-').map(Number);
@@ -258,15 +261,17 @@ function calendar() {
   const first = new Date(y, m - 1, 1).getDay(), len = new Date(y, m, 0).getDate();
   let html = '<div class="d out" aria-hidden="true"></div>'.repeat(first);
   for (let d = 1; d <= len; d++) {
-    const day = `${month}-${pad(d)}`, w = (first + d - 1) % 7, list = on(day);
-    html += `<button type="button" class="d${w === 0 ? ' sun' : ''}${w === 6 ? ' sat' : ''}${day === today ? ' now' : ''}" data-d="${day}" aria-pressed="${day === sel}" aria-label="${m}월 ${d}일 일정 ${list.length}개"><span class="num">${d}</span>`
-      + list.map(e => `<span class="pill ${e.kind === 'w' ? 'w' : 'p'}">${esc(e.title)}</span>`).join('')
-      + `<span class="dots">${list.map(e => `<i class="dot ${e.kind === 'w' ? 'w' : 'p'}"></i>`).join('')}</span></button>`;
+    const day = `${month}-${pad(d)}`, w = (first + d - 1) % 7, all = on(day);
+    const hol = all.filter(e => e.kind === 'holiday'), list = all.filter(e => e.kind !== 'holiday');
+    html += `<button type="button" class="d${w === 0 ? ' sun' : ''}${w === 6 ? ' sat' : ''}${hol.length ? ' hol' : ''}${day === today ? ' now' : ''}" data-d="${day}" aria-pressed="${day === sel}" aria-label="${m}월 ${d}일 ${hol.map(e => esc(e.title) + ' ').join('')}일정 ${list.length}개"><span class="num">${d}</span>`
+      + hol.map(e => `<span class="hname">${esc(e.title)}</span>`).join('')
+      + list.map(e => `<span class="pill ${tone(e)}">${esc(e.title)}</span>`).join('')
+      + `<span class="dots">${list.map(e => `<i class="dot ${tone(e)}"></i>`).join('')}</span></button>`;
   }
   $('days').innerHTML = html;
   const s = parse(sel), list = on(sel);
   $('sel').innerHTML = `<h3>${s.getMonth() + 1}월 ${s.getDate()}일 ${DAYS[s.getDay()]}요일</h3>` + (list.length
-    ? list.map(e => `<div class="ev"><span class="t">${e.time ? (e.start === sel ? esc(e.time) : '계속') : '종일'}</span><i class="dot ${e.kind === 'w' ? 'w' : 'p'}"></i><div><div class="n">${esc(e.title)}</div><div class="s">${esc(e.who)} · ${e.kind === 'w' ? '회사' : '개인'}</div></div></div>`).join('')
+    ? list.map(e => `<div class="ev"><span class="t">${e.time ? (e.start === sel ? esc(e.time) : '계속') : '종일'}</span><i class="dot ${tone(e)}"></i><div><div class="n">${esc(e.title)}</div><div class="s">${e.kind === 'holiday' ? '공휴일' : esc(e.who) + (e.kind === 'w' ? ' · 회사' : ' · 개인')}</div></div></div>`).join('')
     : `<p class="empty">${months[month] ? '일정이 없어요' : '일정을 아직 못 불러왔어요'}</p>`);
 }
 function go(m, day) { month = m; sel = day; calendar(); load(); }
