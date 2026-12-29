@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="우리집">
+<meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<title>우리집 대시보드</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f3ef,#111214);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#1a1b1d,#f1f1ee);--mute:light-dark(#66686c,#a2a5a9);--line:light-dark(#e7e3db,#2c2f33);--soft:light-dark(#f1eee8,#25282c);--per:#ff6b57;--work:#16a34a;--sub:#2f6bff;--sun:light-dark(#d92f2f,#ff7b7b);--sat:light-dark(#2f6bff,#7ba2ff);--carry:light-dark(#c8402d,#ff8a7a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font-family:inherit;color:inherit}
+.app{max-width:1440px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:6px 2px 16px}
+h1{font-size:clamp(28px,4.4vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+#today{color:var(--mute);font-size:15px}
+.right{text-align:right}
+#clock{font-size:clamp(28px,4.4vw,40px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+#sync{color:var(--mute);font-size:13px;margin-top:4px}
+#sync.bad{color:var(--carry);font-weight:700}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"st" "wx" "cal" "todo"}
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 1px 0 var(--line),0 8px 24px rgb(0 0 0/.05)}
+h2{font-size:18px;margin:0 0 12px;font-weight:800}
+.cal{grid-area:cal}.side{display:contents}.st{grid-area:st}.wx{grid-area:wx}.todo{grid-area:todo}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#month{font-size:clamp(22px,3vw,30px);margin:0}
+.nav{display:flex;gap:6px}
+.btn{min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:16px;font-weight:600;cursor:pointer}
+.btn.main{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.legend{display:flex;gap:16px;color:var(--mute);font-size:14px;margin-bottom:10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:5px;flex:none;display:inline-block}
+.p{background:var(--per)}.w{background:var(--work)}
+.wk,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk div{text-align:center;font-size:13px;color:var(--mute);padding:4px 0;font-weight:700}
+.wk div:first-child{color:var(--sun)}.wk div:last-child{color:var(--sat)}
+.d{min-height:52px;border:0;border-radius:12px;background:var(--soft);text-align:start;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.d.out{background:transparent;cursor:default}
+.d .num{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.d.sun .num{color:var(--sun)}.d.sat .num{color:var(--sat)}
+.d.now .num{background:var(--ink);color:var(--card);border-radius:10px;padding:0 7px;align-self:flex-start}
+.d[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
+.pill{display:none;font-size:12px;font-weight:600;line-height:1.35;color:#fff;border-radius:6px;padding:2px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pill.w{white-space:normal;overflow-wrap:anywhere}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dots .dot{width:8px;height:8px}
+#sel{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+#sel h3{font-size:16px;margin:0 0 8px}
+.ev{display:grid;grid-template-columns:56px 10px minmax(0,1fr);gap:10px;align-items:center;padding:7px 0}
+.ev .t{font-weight:700;font-variant-numeric:tabular-nums}.ev .n{overflow-wrap:anywhere}.ev .s{color:var(--mute);font-size:14px}
+.empty{color:var(--mute);font-size:14px;margin:0}
+.people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pp{background:var(--soft);border-radius:16px;padding:12px}
+.who{font-weight:700;font-size:15px}
+.stt{font-size:clamp(20px,2.4vw,24px);font-weight:800;line-height:1.2;margin-top:4px}
+.pp.moving .stt{color:var(--sat)}
+.at{color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin-top:2px}
+.src{font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--card)}
+.pick{display:flex;gap:6px;margin-top:12px}
+.pick button{flex:1;min-height:44px;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.sts button{min-height:44px;border:0;border-radius:12px;background:var(--soft);font-size:15px;font-weight:700;cursor:pointer}
+.sts button[aria-pressed=true]{background:var(--sub);color:#fff}
+.wxrow{display:flex;align-items:center;gap:14px}
+.wxi{font-size:52px;line-height:1}
+.temp{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.wxs{color:var(--mute);font-size:14px;margin-top:4px}
+.hours{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center}
+.hours div{background:var(--soft);border-radius:10px;padding:6px 0;font-size:13px}
+.hours b{display:block;font-size:15px}
+.todo ul{list-style:none;margin:0;padding:0}
+.todo li{border-top:1px solid var(--line)}
+.todo li:first-child{border-top:0}
+.todo label{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 0;cursor:pointer}
+.todo input[type=checkbox]{width:22px;height:22px;accent-color:var(--sub);flex:none;margin:0}
+.tx{flex:1;overflow-wrap:anywhere}
+.done .tx{color:var(--mute);text-decoration:line-through}
+.tag{font-size:12px;color:var(--mute);flex:none}
+.carry{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:var(--carry)}
+#add{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.field{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:var(--card)}
+#new{flex:1 1 100%}
+#newwho{flex:1}
+dialog{border:0;border-radius:22px;padding:22px;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog label{display:block;font-weight:700;font-size:15px;margin-top:14px}
+dialog .field{width:100%;margin-top:6px}
+dialog p{color:var(--mute);font-size:14px;margin:0}
+#cfgerr{color:var(--carry);font-weight:700;margin-top:12px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+:is(button,input,select):focus-visible{outline:3px solid var(--sub);outline-offset:2px}
+@media(min-width:760px){
+ .grid{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);grid-template-areas:"cal side";align-items:start}
+ .side{grid-area:side;display:grid;gap:16px;grid-template-areas:"st" "wx" "todo";grid-template-columns:minmax(0,1fr)}
+ .d{min-height:clamp(84px,9vw,118px)}
+ .pill{display:block;flex:none}
+ .dots{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1>우리집</h1><div id="today"></div></div>
+    <div class="right"><div id="clock"></div><div id="sync" role="status"></div></div>
+  </header>
+
+  <main class="grid">
+    <section class="card cal" aria-label="한 달 달력">
+      <div class="calhead">
+        <h2 id="month"></h2>
+        <div class="nav">
+          <button class="btn" id="prev" type="button" aria-label="이전 달">‹</button>
+          <button class="btn" id="this" type="button">오늘</button>
+          <button class="btn" id="next" type="button" aria-label="다음 달">›</button>
+        </div>
+      </div>
+      <div class="legend"><span><i class="dot p"></i>개인 일정</span><span><i class="dot w"></i>회사 일정</span></div>
+      <div class="wk"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+      <div class="days" id="days"></div>
+      <div id="sel"></div>
+    </section>
+
+    <div class="side">
+      <section class="card st" aria-label="가족 상태">
+        <h2>가족 상태</h2>
+        <div class="people" id="people"></div>
+        <div class="pick" id="pick" role="group" aria-label="누구 상태를 바꿀지"></div>
+        <div class="sts" id="sts" role="group" aria-label="상태 직접 바꾸기"></div>
+      </section>
+
+      <section class="card wx" aria-label="날씨">
+        <h2>날씨 · 서울</h2>
+        <div id="weather"><p class="empty">불러오는 중</p></div>
+      </section>
+
+      <section class="card todo" aria-label="오늘 할 일">
+        <h2>오늘 할 일</h2>
+        <ul id="tl"></ul>
+        <form id="add">
+          <input class="field" id="new" placeholder="할 일 추가" aria-label="새 할 일" maxlength="200" autocomplete="off">
+          <select class="field" id="newwho" aria-label="누가 할 일인지"><option>우리집</option><option>아빠</option><option>엄마</option></select>
+          <button class="btn" type="submit">추가</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <p style="text-align:center;margin:18px 0 0"><button class="btn" id="opencfg" type="button">기기 설정</button></p>
+</div>
+
+<dialog id="cfg" aria-labelledby="cfgt">
+  <form id="cfgform">
+    <h2 id="cfgt">기기 설정</h2>
+    <p>이 기기에만 저장돼요. 기기마다 한 번씩 넣어 주세요.</p>
+    <label>서버 주소<input class="field" id="cfgurl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" required></label>
+    <label>비밀값<input class="field" id="cfgtoken" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+    <p id="cfgerr" role="alert"></p>
+    <div class="acts"><button class="btn" id="cfgclose" type="button">닫기</button><button class="btn main" type="submit">저장</button></div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+// 날씨 위치(서울 시청). 다른 동네로 바꾸려면 두 값을 고친다.
+const LAT = 37.5665, LON = 126.978;
+const PEOPLE = ['아빠', '엄마'], STATUSES = ['집', '이동 중', '회사'];
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem('dash-' + k) || ''; } catch { return ''; } },
+  set(k, v) { try { localStorage.setItem('dash-' + k, v); return true; } catch { return false; } },
+};
+
+let today = ymd(new Date());
+let month = today.slice(0, 7);
+let sel = today;
+let who = store.get('who') === '엄마' ? '엄마' : '아빠';
+let status = [], todos = null;
+const months = {};      // 'yyyy-MM' -> 일정 목록
+let edits = 0;          // 직접 바꾼 횟수. 바꾸기 전에 떠난 응답이 새 값을 덮지 않게 한다.
+
+// ---------- 서버 ----------
+// 비밀값이 엉뚱한 곳으로 가지 않게 Apps Script 주소만 받는다. (localhost는 개발용)
+function goodUrl(u) {
+  try {
+    const x = new URL(u);
+    return (x.protocol === 'https:' && x.hostname === 'script.google.com' && x.pathname.endsWith('/exec'))
+      || (x.hostname === 'localhost' && location.hostname === 'localhost');
+  } catch { return false; }
+}
+async function call(params, body) {
+  const url = new URL(store.get('url'));
+  const opt = { signal: AbortSignal.timeout(40000) };
+  if (body) {
+    // text/plain이어야 브라우저가 사전 요청(preflight)을 보내지 않는다. Apps Script는 사전 요청에 답하지 못한다.
+    Object.assign(opt, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, token: store.get('token') }) });
+  } else {
+    for (const [k, v] of Object.entries({ ...params, token: store.get('token') })) url.searchParams.set(k, v);
+  }
+  const res = await fetch(url, opt);
+  const out = await res.json();
+  if (!out.ok) throw Object.assign(new Error(out.error), { server: true });
+  return out;
+}
+const configured = () => goodUrl(store.get('url')) && !!store.get('token');
+
+function note(text, bad) { $('sync').textContent = text; $('sync').classList.toggle('bad', !!bad); }
+function fail(e) {
+  if (e.message === 'denied') { note('비밀값이 맞지 않아요', true); openCfg('비밀값이 서버와 달라요. 다시 넣어 주세요.'); }
+  else if (e.server) note('서버 오류: ' + e.message, true);
+  else note('연결 안 됨 · 1분 뒤 다시 시도', true);
+}
+
+async function load() {
+  if (!configured()) return;
+  const v = edits, m = month;
+  try {
+    const d = await call({ action: 'data', month: m });
+    months[d.month] = d.events;
+    if (v === edits) { status = d.status; todos = d.todos; people(); todoList(); }
+    if (d.month === month) calendar();
+    if (d.missing.length) note('못 찾은 캘린더: ' + d.missing.join(', '), true);
+    else note(hm(new Date()) + ' 갱신');
+  } catch (e) { fail(e); }
+}
+// 화면을 먼저 바꾸고 서버에 보낸다. 실패해도 다시 읽어서 실제 값으로 돌아온다.
+async function send(body) {
+  edits++;
+  note('저장 중');
+  let err;
+  try { await call(null, body); } catch (e) { err = e; }
+  edits++;
+  await load();
+  if (err) { if (err.message === 'denied') fail(err); else note('저장하지 못했어요. 다시 눌러 주세요', true); }
+  return !err;
+}
+
+// ---------- 달력 ----------
+const on = day => (months[month] || []).filter(e => e.start <= day && day <= e.end);
+function calendar() {
+  const [y, m] = month.split('-').map(Number);
+  $('month').textContent = `${y}년 ${m}월`;
+  const first = new Date(y, m - 1, 1).getDay(), len = new Date(y, m, 0).getDate();
+  let html = '<div class="d out" aria-hidden="true"></div>'.repeat(first);
+  for (let d = 1; d <= len; d++) {
+    const day = `${month}-${pad(d)}`, w = (first + d - 1) % 7, list = on(day);
+    html += `<button type="button" class="d${w === 0 ? ' sun' : ''}${w === 6 ? ' sat' : ''}${day === today ? ' now' : ''}" data-d="${day}" aria-pressed="${day === sel}" aria-label="${m}월 ${d}일 일정 ${list.length}개"><span class="num">${d}</span>`
+      + list.map(e => `<span class="pill ${e.kind === 'w' ? 'w' : 'p'}">${esc(e.title)}</span>`).join('')
+      + `<span class="dots">${list.map(e => `<i class="dot ${e.kind === 'w' ? 'w' : 'p'}"></i>`).join('')}</span></button>`;
+  }
+  $('days').innerHTML = html;
+  const s = parse(sel), list = on(sel);
+  $('sel').innerHTML = `<h3>${s.getMonth() + 1}월 ${s.getDate()}일 ${DAYS[s.getDay()]}요일</h3>` + (list.length
+    ? list.map(e => `<div class="ev"><span class="t">${e.time ? (e.start === sel ? esc(e.time) : '계속') : '종일'}</span><i class="dot ${e.kind === 'w' ? 'w' : 'p'}"></i><div><div class="n">${esc(e.title)}</div><div class="s">${esc(e.who)} · ${e.kind === 'w' ? '회사' : '개인'}</div></div></div>`).join('')
+    : `<p class="empty">${months[month] ? '일정이 없어요' : '일정을 아직 못 불러왔어요'}</p>`);
+}
+function go(m, day) { month = m; sel = day; calendar(); load(); }
+function shift(n) {
+  const [y, m] = month.split('-').map(Number), t = ymd(new Date(y, m - 1 + n, 1));
+  go(t.slice(0, 7), t.slice(0, 7) === today.slice(0, 7) ? today : t);
+}
+$('days').addEventListener('click', e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  sel = b.dataset.d; calendar();
+  document.querySelector(`[data-d="${sel}"]`).focus({ preventScroll: true });
+});
+$('prev').addEventListener('click', () => shift(-1));
+$('next').addEventListener('click', () => shift(1));
+$('this').addEventListener('click', () => go(today.slice(0, 7), today));
+
+// ---------- 가족 상태 ----------
+function when(at) {
+  if (!at) return '아직 기록 없음';
+  const d = new Date(at);
+  return (ymd(d) === today ? '' : `${d.getMonth() + 1}/${d.getDate()} `) + hm(d) + ' 기준';
+}
+function people() {
+  const get = n => status.find(s => s.who === n) || { status: '', at: 0, source: '' };
+  $('people').innerHTML = PEOPLE.map(n => {
+    const s = get(n);
+    return `<div class="pp${s.status === '이동 중' ? ' moving' : ''}"><div class="who">${n}</div><div class="stt">${esc(s.status || '-')}</div><div class="at">${when(s.at)}${s.source ? `<span class="src">${esc(s.source)}</span>` : ''}</div></div>`;
+  }).join('');
+  $('pick').innerHTML = PEOPLE.map(n => `<button type="button" data-v="${n}" aria-pressed="${n === who}">${n}</button>`).join('');
+  $('sts').innerHTML = STATUSES.map(o => `<button type="button" data-v="${o}" aria-pressed="${get(who).status === o}">${o}</button>`).join('');
+}
+$('pick').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  who = b.dataset.v; store.set('who', who); people();
+});
+$('sts').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  if (!configured()) return openCfg();
+  const s = { who, status: b.dataset.v, source: '직접' };
+  status = [...status.filter(x => x.who !== who), { ...s, at: Date.now() }];
+  people();
+  send({ action: 'status', ...s });
+});
+
+// ---------- 할 일 ----------
+function todoList() {
+  const back = f => {
+    if (!f || f >= today) return '';
+    const n = Math.round((parse(today) - parse(f)) / 864e5);
+    return `<span class="carry">${n === 1 ? '어제에서 넘어옴' : n + '일 전부터'}</span>`;
+  };
+  const list = (todos || []).filter(t => !t.done || t.done === today);
+  $('tl').innerHTML = list.length
+    ? list.map(t => `<li class="${t.done ? 'done' : ''}"><label><input type="checkbox" data-id="${esc(t.id)}"${t.done ? ' checked' : ''}><span class="tx">${esc(t.text)}${back(t.from)}</span><span class="tag">${esc(t.who)}</span></label></li>`).join('')
+    : `<li><p class="empty">${todos ? '할 일이 없어요' : '아직 못 불러왔어요'}</p></li>`;
+}
+$('tl').addEventListener('change', e => {
+  const t = todos.find(x => x.id === e.target.dataset.id); if (!t) return;
+  t.done = e.target.checked ? today : '';
+  todoList();
+  send({ action: 'todo_toggle', id: t.id, done: !!t.done });
+});
+$('add').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('new').value.trim(); if (!text) return;
+  if (!configured()) return openCfg();
+  const btn = $('add').querySelector('button');
+  btn.disabled = true;
+  if (await send({ action: 'todo_add', text, who: $('newwho').value })) $('new').value = '';
+  btn.disabled = false;
+});
+
+// ---------- 날씨 ----------
+// Open-Meteo weather_code(WMO) -> 이모지와 설명
+function sky(c, night) {
+  if (c === 0) return [night ? '🌙' : '☀️', '맑음'];
+  if (c <= 2) return [night ? '☁️' : '🌤️', '구름 조금'];
+  if (c === 3) return ['☁️', '흐림'];
+  if (c <= 48) return ['🌫️', '안개'];
+  if (c <= 57) return ['🌦️', '이슬비'];
+  if (c <= 67) return ['🌧️', '비'];
+  if (c <= 77) return ['🌨️', '눈'];
+  if (c <= 82) return ['🌧️', '소나기'];
+  if (c <= 86) return ['🌨️', '소낙눈'];
+  return ['⛈️', '뇌우'];
+}
+const deg = n => (Math.round(n) || 0) + '°';
+async function weather() {
+  try {
+    const q = new URLSearchParams({ latitude: LAT, longitude: LON, timezone: 'Asia/Seoul', forecast_days: 2, current: 'temperature_2m,weather_code,is_day', hourly: 'temperature_2m,weather_code,is_day', daily: 'temperature_2m_max,temperature_2m_min' });
+    const res = await fetch('https://api.open-meteo.com/v1/forecast?' + q, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(res.status);
+    const { current: c, hourly: h, daily: d } = await res.json();
+    const [icon, name] = sky(c.weather_code, !c.is_day);
+    const i0 = h.time.indexOf(c.time.slice(0, 13) + ':00');
+    $('weather').innerHTML = `<div class="wxrow"><div class="wxi" aria-hidden="true">${icon}</div><div><div class="temp">${deg(c.temperature_2m)}</div><div class="wxs">${name} · 최고 ${deg(d.temperature_2m_max[0])} 최저 ${deg(d.temperature_2m_min[0])}</div></div></div><div class="hours">`
+      + [3, 6, 9, 12, 15].map(a => { const i = i0 + a, [ic, nm] = sky(h.weather_code[i], !h.is_day[i]); return `<div>${+h.time[i].slice(11, 13)}시<span role="img" aria-label="${nm}" style="display:block">${ic}</span><b>${deg(h.temperature_2m[i])}</b></div>`; }).join('') + '</div>';
+  } catch (e) {
+    if (!$('weather').querySelector('.temp')) $('weather').innerHTML = '<p class="empty">날씨를 불러오지 못했어요</p>';
+  }
+}
+
+// ---------- 기기 설정 ----------
+function openCfg(msg) {
+  $('cfgerr').textContent = msg || '';
+  if ($('cfg').open) return;
+  $('cfgurl').value = store.get('url'); $('cfgtoken').value = store.get('token');
+  $('cfg').showModal();
+}
+$('opencfg').addEventListener('click', () => openCfg());
+$('cfgclose').addEventListener('click', () => $('cfg').close());
+$('cfgform').addEventListener('submit', e => {
+  e.preventDefault();
+  const url = $('cfgurl').value.trim(), token = $('cfgtoken').value.trim();
+  if (!goodUrl(url)) { $('cfgerr').textContent = 'https://script.google.com 으로 시작하고 /exec 로 끝나는 주소를 넣어 주세요.'; return; }
+  if (!store.set('url', url) || !store.set('token', token)) { $('cfgerr').textContent = '이 브라우저에 저장할 수 없어요. 비공개 모드인지 확인해 주세요.'; return; }
+  $('cfg').close();
+  note('불러오는 중');
+  load();
+});
+
+// ---------- 시계와 갱신 ----------
+function tick() {
+  const d = new Date(), t = ymd(d);
+  $('clock').textContent = hm(d);
+  $('today').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`;
+  if (t !== today) {
+    // 자정이 지나면 오늘을 보고 있던 화면은 새 오늘로 옮긴다.
+    const follow = sel === today;
+    today = t;
+    if (follow) { sel = t; month = t.slice(0, 7); }
+    calendar(); people(); todoList(); load();
+  }
+}
+tick(); calendar(); people(); todoList(); weather();
+if (configured()) { note('불러오는 중'); load(); } else openCfg();
+setInterval(tick, 5000);
+setInterval(load, 60000);
+setInterval(weather, 600000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); load(); weather(); } });
+</script>
+</body>
+</html>
